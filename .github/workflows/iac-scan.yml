@@ -1,11 +1,15 @@
 # =============================================================================
 # .github/workflows/iac-scan.yml
 #
-# The CI integration teaser shown on slide 13 and demo step 6.
-# Two jobs run on every pull request:
-#   1. Checkov scans Terraform with the curated rule set.
-#   2. Conftest applies our custom org policies (tagging, region).
-# A failing check fails the PR — that is the "quality gate" idea on slide 11.
+# The PR quality gate. On every pull request that touches the proposed infra
+# file (demo/live/main.tf) or the policies, two jobs run:
+#   1. Checkov  - generic "known-bad" scanner (open ports, no encryption, ...).
+#   2. Conftest - our custom org policies (approved region, required tags).
+# If either finds a violation the check goes red and the PR is blocked.
+#
+# Push a bad change  -> red   -> blocked.
+# Push a good change -> green -> mergeable.
+# (Use ./demo-pr.sh bad | good to do this in one command.)
 # =============================================================================
 
 name: IaC Scan
@@ -13,7 +17,7 @@ name: IaC Scan
 on:
   pull_request:
     paths:
-      - "demo/**/*.tf"
+      - "demo/live/**"
       - "demo/policy/**"
       - "demo/.checkov.yaml"
 
@@ -26,10 +30,10 @@ jobs:
       - name: Run Checkov
         uses: bridgecrewio/checkov-action@v12
         with:
-          directory: demo
+          directory: demo/live          # scan ONLY the proposed change
           config_file: demo/.checkov.yaml
           framework: terraform
-          soft_fail: false          # fail the PR if any allowlisted check fails
+          soft_fail: false              # fail the PR if any allowlisted check fails
           quiet: true
 
   conftest:
@@ -44,8 +48,5 @@ jobs:
           sudo mv conftest /usr/local/bin/
       - name: Verify policy unit tests pass
         run: conftest verify --policy demo/policy
-      # NOTE (demo only): bad/main.tf is an intentionally-broken fixture, so
-      # this step is EXPECTED to fail here. In a real repo you would point
-      # conftest at your actual infra dirs, not a deliberately-bad sample.
-      - name: Apply policies to Terraform
-        run: conftest test --parser hcl2 --policy demo/policy demo/bad/main.tf demo/fixed/main.tf
+      - name: Apply policies to the proposed change
+        run: conftest test --parser hcl2 --policy demo/policy demo/live/main.tf
