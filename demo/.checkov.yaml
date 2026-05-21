@@ -1,0 +1,22 @@
+# =============================================================================
+# .checkov.yaml
+#
+# Narrows the demo to a curated set of three high-impact checks so the
+# projector output is readable and every finding has a clean one-line story
+# the audience can follow. A real CI run would NOT limit checks like this —
+# it would run Checkov's full ruleset and gate on HIGH / CRITICAL severity.
+#
+# Each check below maps to a specific BAD #N comment in bad/main.tf.
+# =============================================================================
+
+framework:
+  - terraform
+
+# `check:` is an allowlist — ONLY these checks run.
+check:
+  - CKV_AWS_24  # BAD #3 — Security Group allows ingress from 0.0.0.0/0 on port 22
+  - CKV_AWS_16  # BAD #4 — RDS instance not encrypted at rest
+  - CKV_AWS_62  # BAD #5 — IAM policy allows full administrative privileges ("*" on "*")
+
+quiet: true
+compact: true

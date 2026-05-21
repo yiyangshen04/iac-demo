@@ -1,0 +1,20 @@
+# =============================================================================
+# .pre-commit-config.yaml
+#
+# Local-developer guardrail: runs Checkov on every `git commit` so the
+# scanner catches misconfigs at the earliest, cheapest place in the
+# pipeline (briefing Part 2.4 + Part 5).
+#
+# Install once:   pip install pre-commit && pre-commit install
+# =============================================================================
+
+repos:
+  - repo: https://github.com/bridgecrewio/checkov
+    rev: 3.2.529
+    hooks:
+      - id: checkov
+        args:
+          - "--config-file=demo/.checkov.yaml"
+          - "--quiet"
+          - "--compact"
+        files: ^demo/.*\.tf$

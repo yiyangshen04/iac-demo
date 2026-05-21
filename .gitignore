@@ -1,0 +1,6 @@
+.DS_Store
+__pycache__/
+*.pyc
+# Local rehearsal screencast (record before the talk, keep it off GitHub)
+*.mov
+*.mp4

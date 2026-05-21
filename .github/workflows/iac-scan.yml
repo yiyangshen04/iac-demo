@@ -1,0 +1,51 @@
+# =============================================================================
+# .github/workflows/iac-scan.yml
+#
+# The CI integration teaser shown on slide 13 and demo step 6.
+# Two jobs run on every pull request:
+#   1. Checkov scans Terraform with the curated rule set.
+#   2. Conftest applies our custom org policies (tagging, region).
+# A failing check fails the PR — that is the "quality gate" idea on slide 11.
+# =============================================================================
+
+name: IaC Scan
+
+on:
+  pull_request:
+    paths:
+      - "demo/**/*.tf"
+      - "demo/policy/**"
+      - "demo/.checkov.yaml"
+
+jobs:
+  checkov:
+    name: Checkov (known-bad)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Checkov
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: demo
+          config_file: demo/.checkov.yaml
+          framework: terraform
+          soft_fail: false          # fail the PR if any allowlisted check fails
+          quiet: true
+
+  conftest:
+    name: Conftest (org-specific policy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Conftest
+        run: |
+          wget -q https://github.com/open-policy-agent/conftest/releases/download/v0.50.0/conftest_0.50.0_Linux_x86_64.tar.gz
+          tar -xzf conftest_0.50.0_Linux_x86_64.tar.gz
+          sudo mv conftest /usr/local/bin/
+      - name: Verify policy unit tests pass
+        run: conftest verify --policy demo/policy
+      # NOTE (demo only): bad/main.tf is an intentionally-broken fixture, so
+      # this step is EXPECTED to fail here. In a real repo you would point
+      # conftest at your actual infra dirs, not a deliberately-bad sample.
+      - name: Apply policies to Terraform
+        run: conftest test --parser hcl2 --policy demo/policy demo/bad/main.tf demo/fixed/main.tf
